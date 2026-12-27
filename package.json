@@ -1,0 +1,17 @@
+{
+  "name": "citrus-ai",
+  "productName": "Citrus AI",
+  "version": "1.0.0",
+  "description": "Citrus AI — a small AI agent that is a lemon.",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^38.8.6"
+  },
+  "allowScripts": {
+    "electron@38.8.6": true
+  }
+}

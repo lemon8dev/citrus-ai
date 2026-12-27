@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fffdf3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Citrus AI">
+<title>Citrus — the lemon agent</title>
+<meta name="description" content="Citrus is a small AI agent shaped like a lemon. Bright, opinionated, mildly acidic.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/lemon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>#splash{position:fixed;inset:0;z-index:200;background:#fffdf3}</style>
+<link rel="stylesheet" href="css/style.css?v=20">
+</head>
+<body>
+
+<!-- ── loading screen ─────────────────────────────────────────────── -->
+<div class="splash" id="splash" role="status" aria-label="Loading Citrus">
+  <div class="splash-rays" aria-hidden="true"></div>
+  <div class="splash-float" aria-hidden="true">
+    <i style="--x: 5%;  --s: 14px; --d: 0s;   --t: 7.5s; --drift: 34px;  --h: #ffe14f;"></i>
+    <i style="--x: 15%; --s: 8px;  --d: 1.4s; --t: 6.2s; --drift: -22px; --h: #fff3a0;"></i>
+    <i style="--x: 27%; --s: 11px; --d: 3.1s; --t: 8.4s; --drift: 26px;  --h: #b9e48a;"></i>
+    <i style="--x: 39%; --s: 6px;  --d: 2.2s; --t: 5.8s; --drift: -16px; --h: #ffd93b;"></i>
+    <i style="--x: 55%; --s: 9px;  --d: 4.0s; --t: 7.1s; --drift: 30px;  --h: #fff6c4;"></i>
+    <i style="--x: 67%; --s: 15px; --d: 0.7s; --t: 8.8s; --drift: -28px; --h: #ffe14f;"></i>
+    <i style="--x: 79%; --s: 7px;  --d: 2.8s; --t: 6.6s; --drift: 20px;  --h: #a9dd78;"></i>
+    <i style="--x: 91%; --s: 12px; --d: 1.9s; --t: 7.8s; --drift: -24px; --h: #ffeb7a;"></i>
+  </div>
+
+  <div class="splash-stage" aria-hidden="true">
+    <div class="splash-lemon">
+      <span class="splash-glow"></span>
+      <span class="splash-orbit so-a">
+        <b style="--a: 24deg"><i></i></b>
+        <b style="--a: 204deg"><i class="green"></i></b>
+      </span>
+      <span class="splash-orbit so-b">
+        <b style="--a: 100deg"><i></i></b>
+        <b style="--a: 280deg"><i class="green"></i></b>
+      </span>
+      <svg class="splash-ring" viewBox="0 0 240 240">
+        <defs>
+          <linearGradient id="sRingGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffe14f"/>
+            <stop offset="52%" stop-color="#ffb300"/>
+            <stop offset="100%" stop-color="#63b955"/>
+          </linearGradient>
+        </defs>
+        <circle class="s-ring-track" cx="120" cy="120" r="104"/>
+        <circle class="s-ring-fill" cx="120" cy="120" r="104" pathLength="100"/>
+      </svg>
+      <svg class="splash-lemon-svg" viewBox="0 0 200 210">
+        <defs>
+          <radialGradient id="sBody" cx="36%" cy="26%" r="82%">
+            <stop offset="0%" stop-color="#fff6b0"/>
+            <stop offset="42%" stop-color="#ffe14f"/>
+            <stop offset="100%" stop-color="#eeae00"/>
+          </radialGradient>
+          <linearGradient id="sLeaf" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#9ae86f"/>
+            <stop offset="100%" stop-color="#2f8b4c"/>
+          </linearGradient>
+          <clipPath id="sPeelClip">
+            <path d="M 100 32 C 132 32 158 46 170 70 C 176 84 184 92 192 100 C 184 108 176 116 170 130 C 158 154 132 168 100 168 C 68 168 42 154 30 130 C 24 116 16 108 8 100 C 16 92 24 84 30 70 C 42 46 68 32 100 32 Z"/>
+          </clipPath>
+        </defs>
+        <ellipse class="s-ground" cx="100" cy="190" rx="54" ry="8"/>
+        <g class="s-bob">
+          <path class="s-peel" d="M 100 32 C 132 32 158 46 170 70 C 176 84 184 92 192 100 C 184 108 176 116 170 130 C 158 154 132 168 100 168 C 68 168 42 154 30 130 C 24 116 16 108 8 100 C 16 92 24 84 30 70 C 42 46 68 32 100 32 Z"/>
+          <g clip-path="url(#sPeelClip)">
+            <g transform="rotate(22 100 100)"><rect class="s-sheen" x="-76" y="-34" width="40" height="268" rx="20"/></g>
+          </g>
+          <path class="s-shine" d="M 58 61 C 70 47 92 40 110 44"/>
+          <g class="s-pores">
+            <circle cx="44" cy="86" r="1.6"/><circle cx="52" cy="126" r="1.4"/>
+            <circle cx="150" cy="80" r="1.5"/><circle cx="158" cy="120" r="1.6"/>
+            <circle cx="96" cy="56" r="1.3"/><circle cx="120" cy="152" r="1.4"/>
+            <circle cx="74" cy="150" r="1.2"/><circle cx="136" cy="60" r="1.2"/>
+          </g>
+          <g class="s-leaf">
+            <path class="s-stem" d="M 100 38 C 101 30 103 25 106 20"/>
+            <path class="s-blade" d="M 104 33 C 118 8 152 4 168 14 C 160 41 128 51 104 33 Z"/>
+            <path class="s-vein" d="M 108 31 C 126 25 148 19 164 14"/>
+          </g>
+          <g class="s-face">
+            <g class="s-brows">
+              <path class="s-brow sl" d="M 65 74 Q 76 67 87 73"/>
+              <path class="s-brow sr" d="M 113 73 Q 124 67 135 74"/>
+            </g>
+            <g class="s-eyes">
+              <ellipse class="s-eye" cx="76" cy="92" rx="11.5" ry="12.5"/>
+              <ellipse class="s-eye" cx="124" cy="92" rx="11.5" ry="12.5"/>
+              <circle class="s-pupil" cx="76" cy="94" r="5.3"/>
+              <circle class="s-pupil" cx="124" cy="94" r="5.3"/>
+              <circle class="s-glint" cx="73.4" cy="90.5" r="1.7"/>
+              <circle class="s-glint" cx="121.4" cy="90.5" r="1.7"/>
+            </g>
+            <ellipse class="s-blush" cx="55" cy="114" rx="12" ry="6.5"/>
+            <ellipse class="s-blush" cx="145" cy="114" rx="12" ry="6.5"/>
+            <path class="s-mouth" d="M 85 124 Q 100 140 115 124"/>
+          </g>
+        </g>
+      </svg>
+      <span class="splash-spark sk-1"></span>
+      <span class="splash-spark sk-2"></span>
+      <span class="splash-spark sk-3"></span>
+      <span class="splash-spark sk-4"></span>
+    </div>
+
+    <div class="splash-word">
+      <span style="--i:0">C</span><span style="--i:1">i</span><span style="--i:2">t</span><span style="--i:3">r</span><span style="--i:4">u</span><span style="--i:5">s</span><span class="sp-ai sp-space" style="--i:6">A</span><span class="sp-ai" style="--i:7">I</span>
+    </div>
+    <p class="splash-tag">lemon-class agent</p>
+    <div class="splash-bar"><span class="splash-bar-fill"></span></div>
+    <p class="splash-step" id="splash-step">Waking the lemon…</p>
+  </div>
+</div>
+
+<!-- Electron custom title bar: blends with the window controls (only shown in the desktop app) -->
+<div class="titlebar" id="titlebar" aria-hidden="true">
+  <span class="titlebar-dot"></span>
+  <span class="titlebar-title">Citrus AI</span>
+  <span class="titlebar-sub">lemon-class agent</span>
+</div>
+
+<main class="app">
+
+  <!-- ── sidebar ─────────────────────────────────────────────────── -->
+  <aside class="side" id="side" aria-label="Chats">
+    <div class="side-head">
+      <div class="side-brand-row">
+        <button class="side-brand" id="side-brand" type="button" title="Citrus AI menu" aria-haspopup="menu" aria-expanded="false">
+          Citrus AI <span class="side-brand-caret ic" data-icon="chevron" aria-hidden="true"></span>
+        </button>
+        <div class="side-head-actions">
+          <button class="icon-btn" id="search-toggle" type="button" title="Search chats" aria-label="Search chats" aria-expanded="false">
+            <span class="ic" data-icon="search" aria-hidden="true"></span>
+          </button>
+          <button class="icon-btn side-close" id="side-close" type="button" title="Hide sidebar" aria-label="Hide sidebar"><span class="ic" data-icon="chevron-left" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <label class="chat-search" id="search-wrap" hidden>
+        <span class="ic" data-icon="search" aria-hidden="true"></span>
+        <input id="chat-search" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
+      </label>
+      <div class="side-nav">
+        <button class="side-row new-chat" id="new-chat" type="button" title="Start a new chat"><span class="row-icon ic" data-icon="pen" aria-hidden="true"></span> New chat</button>
+        <button class="side-row" id="library-btn" type="button"><span class="row-icon ic" data-icon="book" aria-hidden="true"></span> Library</button>
+        <button class="side-row" id="plugins-btn" type="button"><span class="row-icon ic" data-icon="puzzle" aria-hidden="true"></span> Plugins</button>
+        <button class="side-row" id="more-btn" type="button" aria-haspopup="menu" aria-expanded="false"><span class="row-icon ic" data-icon="dots" aria-hidden="true"></span> More</button>
+      </div>
+    </div>
+    <nav class="chat-list" id="chat-list" aria-label="Conversations"></nav>
+    <div class="side-user" id="side-user" title="Saved in this browser">
+      <span class="side-user-avatar ic" data-icon="lemon" aria-hidden="true"></span>
+      <span class="side-user-name" id="side-user-name">You</span>
+      <span class="side-user-mood" id="side-user-mood">Medium</span>
+      <button class="side-user-btn" id="export-btn" type="button" title="Export chats" aria-label="Export chats"><span class="ic" data-icon="download" aria-hidden="true"></span></button>
+    </div>
+  </aside>
+
+  <!-- ── main ────────────────────────────────────────────────────── -->
+  <div class="main">
+    <header class="main-top">
+      <button class="icon-btn side-open" id="side-open" type="button" title="Show sidebar" aria-label="Show sidebar"><span class="ic" data-icon="panel" aria-hidden="true"></span></button>
+      <div class="main-title">
+        <h2 id="chat-title">New chat</h2>
+        <p id="chat-sub">local brain · no key required</p>
+      </div>
+      <div class="main-tools">
+        <button class="icon-btn" id="mute" type="button" title="Toggle voice &amp; sound" aria-label="Toggle voice and sound"><span class="ic" data-icon="speaker" aria-hidden="true"></span></button>
+        <button class="icon-btn" id="clear" type="button" title="Clear this chat" aria-label="Clear this chat"><span class="ic" data-icon="close" aria-hidden="true"></span></button>
+        <button class="icon-btn" id="settings-btn" type="button" title="Plugins &amp; models" aria-label="Plugins and models"><span class="ic" data-icon="settings" aria-hidden="true"></span></button>
+      </div>
+    </header>
+
+    <div class="main-body">
+      <!-- the lemon itself -->
+      <section class="stage" id="stage">
+        <div class="lemon-wrap" id="lemon-wrap">
+          <div class="thought" id="thought" hidden></div>
+
+          <svg id="lemon" class="lemon" data-mood="balanced" viewBox="0 0 200 210" aria-hidden="true">
+            <defs>
+              <radialGradient id="gBody" cx="36%" cy="26%" r="82%">
+                <stop offset="0%" stop-color="#fff6b0"/>
+                <stop offset="42%" stop-color="#ffe14f"/>
+                <stop offset="100%" stop-color="#eeae00"/>
+              </radialGradient>
+              <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#9ae86f"/>
+                <stop offset="100%" stop-color="#2f8b4c"/>
+              </linearGradient>
+              <radialGradient id="gFireGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffb02e" stop-opacity="0.6"/>
+                <stop offset="45%" stop-color="#ff7a1a" stop-opacity="0.32"/>
+                <stop offset="100%" stop-color="#ff4d1a" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="gFlame" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#ffb300"/>
+                <stop offset="48%" stop-color="#ff7a00"/>
+                <stop offset="100%" stop-color="#ff3d12"/>
+              </linearGradient>
+              <linearGradient id="gFlameCore" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stop-color="#fff3a0"/>
+                <stop offset="55%" stop-color="#ffd93b"/>
+                <stop offset="100%" stop-color="#ff9d00"/>
+              </linearGradient>
+            </defs>
+
+            <ellipse class="ground" cx="100" cy="191" rx="56" ry="9"/>
+
+            <!-- flames: hidden until effort is at Max (data-mood="incandescent") -->
+            <g class="fire" aria-hidden="true">
+              <circle class="fire-glow" cx="100" cy="100" r="114" fill="url(#gFireGlow)"/>
+              <g class="flame fl-d"><path d="M 22 112 C 14 98 22 88 18 78 C 15 70 20 62 16 54 C 13 48 8 46 2 38 C 16 46 30 58 32 72 C 34 84 42 92 40 104 C 39 108 42 110 42 112 Z"/></g>
+              <g class="flame fl-e"><path d="M 160 108 C 160 98 168 92 168 82 C 168 72 176 66 178 56 C 179 50 186 44 198 36 C 192 48 194 58 190 68 C 186 78 190 88 186 98 C 183 106 184 112 182 116 Z"/></g>
+              <g class="flame fl-f"><path d="M 62 94 C 58 80 68 70 68 58 C 68 48 66 40 70 30 C 72 24 72 14 76 2 C 80 14 88 24 86 38 C 84 50 94 60 90 74 C 89 82 94 88 92 94 Z"/></g>
+              <g class="flame fl-g"><path d="M 158 104 C 156 92 164 84 164 74 C 164 66 168 60 172 52 C 174 46 174 36 178 24 C 180 36 186 44 184 56 C 182 66 188 76 184 86 C 182 94 186 100 184 104 Z"/></g>
+              <g class="flame fl-a"><path d="M 28 100 C 22 82 34 70 36 56 C 38 44 34 36 42 22 C 46 14 46 2 42 -12 C 50 4 60 14 58 28 C 56 40 68 50 66 64 C 65 76 74 86 72 100 Z"/></g>
+              <g class="flame fl-c"><path d="M 132 100 C 128 82 140 72 142 58 C 144 46 140 36 150 22 C 154 14 158 4 160 -10 C 162 8 172 18 170 32 C 168 44 180 52 178 66 C 177 78 182 88 178 100 Z"/></g>
+              <g class="flame fl-b"><path d="M 78 90 C 72 70 84 58 88 44 C 91 34 88 28 96 14 C 100 6 104 -4 112 -26 C 116 -2 126 10 122 24 C 119 36 132 44 130 58 C 129 70 136 78 132 90 Z"/></g>
+              <g class="flame-core fc-a"><path d="M 40 96 C 37 82 46 72 46 60 C 46 50 44 40 46 30 C 47 22 43 16 44 8 C 48 20 55 26 53 40 C 51 52 61 62 59 74 C 58 82 62 90 60 96 Z"/></g>
+              <g class="flame-core fc-c"><path d="M 150 94 C 146 82 154 74 153 62 C 152 52 152 44 154 34 C 156 26 156 16 160 2 C 162 14 168 24 166 38 C 164 50 174 60 171 72 C 170 80 174 88 172 94 Z"/></g>
+              <g class="flame-core fc-b"><path d="M 94 84 C 90 70 100 60 100 48 C 100 38 102 30 108 -6 C 110 14 118 26 116 40 C 114 52 124 62 120 76 C 119 80 122 82 120 84 Z"/></g>
+              <g class="sparks">
+                <circle class="spark s1" cx="70" cy="16" r="2.2"/>
+                <circle class="spark s2" cx="120" cy="2" r="1.8"/>
+                <circle class="spark s3" cx="162" cy="26" r="2"/>
+                <circle class="spark s4" cx="16" cy="62" r="1.6"/>
+                <circle class="spark s5" cx="186" cy="58" r="1.8"/>
+                <circle class="spark s6" cx="92" cy="-8" r="1.4"/>
+              </g>
+            </g>
+
+            <g class="bob">
+              <path class="peel" d="M 100 32 C 132 32 158 46 170 70 C 176 84 184 92 192 100 C 184 108 176 116 170 130 C 158 154 132 168 100 168 C 68 168 42 154 30 130 C 24 116 16 108 8 100 C 16 92 24 84 30 70 C 42 46 68 32 100 32 Z"/>
+              <path class="shine" d="M 58 61 C 70 47 92 40 110 44"/>
+              <g class="pores">
+                <circle cx="44" cy="86" r="1.6"/><circle cx="52" cy="126" r="1.4"/>
+                <circle cx="150" cy="80" r="1.5"/><circle cx="158" cy="120" r="1.6"/>
+                <circle cx="96" cy="56" r="1.3"/><circle cx="120" cy="152" r="1.4"/>
+                <circle cx="74" cy="150" r="1.2"/><circle cx="136" cy="60" r="1.2"/>
+              </g>
+
+              <g class="leaf">
+                <path class="stem" d="M 100 38 C 101 30 103 25 106 20"/>
+                <path class="blade" d="M 104 33 C 118 8 152 4 168 14 C 160 41 128 51 104 33 Z"/>
+                <path class="vein" d="M 108 31 C 126 25 148 19 164 14"/>
+              </g>
+
+              <g class="face">
+                <g class="brows">
+                  <path class="brow brow-l" d="M 65 74 Q 76 67 87 73"/>
+                  <path class="brow brow-r" d="M 113 73 Q 124 67 135 74"/>
+                </g>
+
+                <g class="eyes">
+                  <ellipse class="eye" cx="76" cy="92" rx="11.5" ry="12.5"/>
+                  <ellipse class="eye" cx="124" cy="92" rx="11.5" ry="12.5"/>
+                  <circle class="pupil" cx="76" cy="94" r="5.3"/>
+                  <circle class="pupil" cx="124" cy="94" r="5.3"/>
+                  <circle class="glint" cx="73.4" cy="90.5" r="1.7"/>
+                  <circle class="glint" cx="121.4" cy="90.5" r="1.7"/>
+                </g>
+
+                <ellipse class="blush" cx="55" cy="114" rx="12" ry="6.5"/>
+                <ellipse class="blush" cx="145" cy="114" rx="12" ry="6.5"/>
+
+                <path class="mouth" id="mouth" d="M 86 126 Q 100 136 114 126"/>
+              </g>
+            </g>
+
+            <!-- front licks of flame at the lemon's lower edges, over the peel -->
+            <g class="fire fire-front" aria-hidden="true">
+              <g class="flame fr-l"><path d="M 32 154 C 24 142 30 130 26 120 C 22 110 16 104 14 92 C 26 104 40 108 44 122 C 47 132 58 138 58 154 C 52 162 38 162 32 154 Z"/></g>
+              <g class="flame fr-r"><path d="M 168 154 C 176 142 170 130 174 120 C 178 110 184 104 186 92 C 174 104 160 108 156 122 C 153 132 142 138 142 154 C 148 162 162 162 168 154 Z"/></g>
+            </g>
+          </svg>
+
+          <div class="droplets" id="droplets" aria-hidden="true"></div>
+        </div>
+
+        <p class="status" id="status"><span class="pulse" aria-hidden="true"></span><span id="status-text">online · medium</span></p>
+
+        <!-- effort slider — drag it, or click a level, to change how hard the lemon works -->
+        <div class="effort" id="effort">
+          <div class="effort-head">
+            <span class="effort-label">Effort</span>
+            <span class="effort-text" id="mood-text">34% · Medium</span>
+          </div>
+          <div class="effort-slider">
+            <div class="effort-track" aria-hidden="true">
+              <div class="effort-fill" id="mood-fill"></div>
+              <span class="effort-tick" style="left: 25%"></span>
+              <span class="effort-tick" style="left: 55%"></span>
+              <span class="effort-tick" style="left: 78%"></span>
+            </div>
+            <input class="effort-range" id="effort-range" type="range" min="0" max="100" step="1" value="34"
+              aria-label="Effort level" aria-valuetext="34% effort, Medium">
+          </div>
+          <div class="effort-scale" role="group" aria-label="Effort levels">
+            <button class="effort-stop" type="button" data-effort="10" data-mood="sweet" style="left: 12%">Low</button>
+            <button class="effort-stop" type="button" data-effort="40" data-mood="balanced" style="left: 40%">Medium</button>
+            <button class="effort-stop" type="button" data-effort="65" data-mood="sour" style="left: 66%">High</button>
+            <button class="effort-stop" type="button" data-effort="90" data-mood="incandescent" style="left: 88%">Max</button>
+          </div>
+        </div>
+
+        <div class="stage-actions">
+          <button class="btn ghost" id="squirt-btn" type="button">Squirt</button>
+          <button class="btn ghost" id="joke-btn" type="button">Joke</button>
+          <button class="btn ghost" id="fact-btn" type="button">Fact</button>
+        </div>
+      </section>
+
+      <!-- conversation -->
+      <section class="chat">
+        <div class="log" id="log" role="log" aria-live="polite"></div>
+
+        <div class="chips" id="chips">
+          <button class="chip" type="button">Tell me a joke</button>
+          <button class="chip" type="button">Lemon fact</button>
+          <button class="chip" type="button">How hard are you working?</button>
+          <button class="chip" type="button">What can you do?</button>
+        </div>
+
+        <form class="composer" id="composer" autocomplete="off">
+          <textarea id="input" rows="1" placeholder="Ask Citrus anything…" maxlength="600"></textarea>
+          <button class="send" id="send" type="submit" aria-label="Send"><span class="ic" data-icon="send" aria-hidden="true"></span></button>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ── settings ───────────────────────────────────────────────────── -->
+<dialog class="sheet" id="settings">
+  <form method="dialog" class="sheet-inner">
+    <h3>Plugins &amp; models</h3>
+
+    <label class="switch">
+      <input id="engine-use" type="checkbox">
+      <span>Use CitrusAI (local)</span>
+    </label>
+    <div class="engine-row">
+      <button class="btn" type="button" id="engine-check">Check CitrusAI</button>
+      <span class="engine-status" id="engine-status">Not checked</span>
+    </div>
+
+    <label class="field">
+      <span>Endpoint</span>
+      <input id="cfg-endpoint" type="url" placeholder="http://127.0.0.1:11435/v1/chat/completions">
+    </label>
+    <label class="field">
+      <span>Model</span>
+      <input id="cfg-model" type="text" list="cfg-models" placeholder="Auto">
+      <datalist id="cfg-models"></datalist>
+    </label>
+    <label class="field">
+      <span>API key</span>
+      <input id="cfg-key" type="password" placeholder="sk-… (not needed for CitrusAI)">
+    </label>
+
+    <label class="switch">
+      <input id="cfg-enabled" type="checkbox">
+      <span>Use the plugged-in model</span>
+    </label>
+
+    <label class="field">
+      <span>Spoken voice</span>
+      <select id="cfg-voice">
+        <option value="online:en-GB">British English · online (recommended)</option>
+      </select>
+    </label>
+
+    <div class="sheet-actions">
+      <button class="btn" value="cancel">Cancel</button>
+      <button class="btn primary" value="save" id="cfg-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ── library ────────────────────────────────────────────────────── -->
+<dialog class="sheet library-dialog" id="library">
+  <div class="sheet-inner">
+    <h3>Library</h3>
+    <p class="hint">Not sure where to start? Pick a prompt and Citrus will take it from there.</p>
+    <div class="library-grid" id="library-grid">
+      <button class="library-item" type="button" data-prompt="Tell me a joke"><strong>Teller of jokes</strong><span>One fresh joke, freshly squeezed.</span></button>
+      <button class="library-item" type="button" data-prompt="Tell me a lemon fact"><strong>Lemon facts</strong><span>Something surprising about lemons.</span></button>
+      <button class="library-item" type="button" data-prompt="How hard are you working?"><strong>Effort check</strong><span>Ask how hard the lemon is working.</span></button>
+      <button class="library-item" type="button" data-prompt="What can you do?"><strong>Guided tour</strong><span>Everything Citrus can help with.</span></button>
+      <button class="library-item" type="button" data-prompt="Explain how vaccines work"><strong>Explain it simply</strong><span>A clear answer to a big question.</span></button>
+      <button class="library-item" type="button" data-prompt="How do I make a cup of tea?"><strong>Step-by-step</strong><span>Instructions you can actually follow.</span></button>
+      <button class="library-item" type="button" data-prompt="Write a haiku about lemons"><strong>Write a haiku</strong><span>Five, seven, five. Citrus optional.</span></button>
+      <button class="library-item" type="button" data-prompt="What is 18% of 250?"><strong>Quick maths</strong><span>Numbers handled without complaining.</span></button>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn" type="button" id="library-close">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ── chat actions menu ──────────────────────────────────────────── -->
+<div class="chat-menu" id="chat-menu" role="menu" hidden></div>
+
+<!-- ── more menu (brand / More button) ────────────────────────────── -->
+<div class="chat-menu" id="more-menu" role="menu" hidden>
+  <button type="button" role="menuitem" data-action="export"><span class="ic" data-icon="download" aria-hidden="true"></span> <span>Export chats</span></button>
+  <button type="button" role="menuitem" data-action="mute"><span class="ic" data-icon="speaker" aria-hidden="true"></span> <span id="more-mute-label">Mute voice</span></button>
+  <button type="button" role="menuitem" data-action="settings"><span class="ic" data-icon="settings" aria-hidden="true"></span> <span>Plugins &amp; models</span></button>
+  <hr>
+  <button type="button" role="menuitem" class="danger" data-action="clear-all"><span class="ic" data-icon="trash" aria-hidden="true"></span> <span>Clear all chats</span></button>
+</div>
+
+<!-- ── new / rename project ───────────────────────────────────────── -->
+<dialog class="sheet project-dialog" id="project-dialog">
+  <form class="sheet-inner" id="project-form" autocomplete="off">
+    <h3 id="project-dialog-title">New project</h3>
+    <label class="field">
+      <span>Project name</span>
+      <input id="project-name" type="text" maxlength="40" placeholder="e.g. Roblox game ideas">
+    </label>
+    <div class="sheet-actions">
+      <button class="btn" type="button" id="project-cancel">Cancel</button>
+      <button class="btn primary" type="submit" id="project-save">Create</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/icons.js?v=20"></script>
+<script src="js/brain.js?v=20"></script>
+<script src="js/app.js?v=20"></script>
+</body>
+</html>
