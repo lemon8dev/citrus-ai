@@ -95,7 +95,10 @@
     speaking: false,
     idleTimer: null,
     thoughtTimer: null,
-    cfg: { endpoint: "", model: "", key: "", enabled: false, voice: "", engine: false }
+    cfg: { endpoint: "", model: "", key: "", enabled: false, voice: "", engine: false, browser: false },
+    // True while the settings panel has the in-browser CitrusAI engine selected
+    // (set by Check CitrusAI in a normal browser when no local engine answers).
+    browserSelected: false
   };
 
   const MOUTHS = {
@@ -235,9 +238,47 @@
 
   function canUseRemote() {
     const c = state.cfg || {};
+    if (!c.enabled) return false;
+    // CitrusAI in the browser: no endpoint, no key.
+    if (c.browser) return true;
     const ep = String(c.endpoint || "").trim();
-    if (!c.enabled || !ep) return false;
+    if (!ep) return false;
     return isLocalEndpoint(ep) || !!String(c.key || "").trim();
+  }
+
+  /* ── CitrusAI in the browser ─────────────────────────────────── */
+  // In a plain browser there is no bundled local-engine.exe. If no local engine
+  // answers, Check CitrusAI (or picking CitrusAI) loads the small CitrusAI
+  // model into the page itself and replies are generated on this device.
+
+  let browserLoadPromise = null;
+
+  function browserProgress(ev) {
+    const B = window.CITRUS_BROWSER_ENGINE;
+    if (ev && ev.phase === "ready") {
+      updateChatSub();
+      setEngineStatus("Running · in-browser engine", "ok");
+      return;
+    }
+    if (state.cfg && state.cfg.browser) {
+      el.chatSub.textContent = ev && ev.phase === "download"
+        ? "CitrusAI · loading " + ev.pct + "%"
+        : "CitrusAI · loading…";
+    }
+    setEngineStatus(B && B.progressText ? B.progressText(ev) : "Loading CitrusAI…", "");
+  }
+
+  function ensureBrowserEngine() {
+    const B = window.CITRUS_BROWSER_ENGINE;
+    if (!B || !B.isSupported()) return Promise.reject(new Error("this browser can't run the in-browser engine"));
+    if (B.isReady()) return Promise.resolve();
+    if (!browserLoadPromise) {
+      browserLoadPromise = B.load(browserProgress).then(
+        () => { browserLoadPromise = null; },
+        (err) => { browserLoadPromise = null; throw err; }
+      );
+    }
+    return browserLoadPromise;
   }
 
   // A local engine picks its bundled model automatically, so the settings panel
@@ -270,8 +311,18 @@
       key: String(saved.key || ""),
       enabled: !!saved.enabled,
       voice: String(saved.voice || ""),
-      engine: !!saved.engine
+      engine: !!saved.engine,
+      browser: !!saved.browser
     };
+    // The in-browser engine only exists in a plain browser (the desktop app
+    // ships its own CitrusAI engine). When it is the active brain there is no
+    // endpoint, model or key involved.
+    if (state.cfg.browser && (IS_ELECTRON || !state.cfg.enabled)) state.cfg.browser = false;
+    if (state.cfg.browser) {
+      state.cfg.endpoint = "";
+      state.cfg.model = "";
+      state.cfg.engine = true;
+    }
     // Without an API key only CitrusAI can be used: saved remote settings stay
     // in the fields, but are switched off until a key is plugged in.
     if (keyRequired(state.cfg.endpoint, state.cfg.key)) {
@@ -288,6 +339,7 @@
       // The bundled engine accepts the short model name; drop any ":latest" tag.
       state.cfg.model = state.cfg.model.replace(/:latest$/i, "");
     }
+    state.browserSelected = !!state.cfg.browser;
     el.cfgEndpoint.value = state.cfg.endpoint || "";
     el.cfgModel.value = shownModel(state.cfg.model, state.cfg.endpoint);
     el.cfgKey.value = state.cfg.key || "";
@@ -303,18 +355,23 @@
     const endpoint = el.cfgEndpoint.value.trim();
     const key = el.cfgKey.value.trim();
     const local = !endpoint || isLocalEndpoint(endpoint);
-    // Only CitrusAI (local) can be switched on without a key. Trying to turn on
-    // a remote endpoint with no key is refused so the dialog can stay open.
+    const engineWant = !!(el.engineUse && el.engineUse.checked);
+    // In-browser CitrusAI: selected by Check CitrusAI in a plain browser, has no
+    // endpoint of its own, and (like the local engine) needs no API key.
+    const browser = !IS_ELECTRON && !endpoint && engineWant && !!state.browserSelected;
+    // Only CitrusAI can be switched on without a key. Trying to turn on a remote
+    // endpoint with no key is refused so the dialog can stay open.
     if (el.cfgEnabled.checked && keyRequired(endpoint, key)) return false;
     state.cfg = {
       endpoint: endpoint,
-      model: el.cfgModel.value.trim(),
+      model: browser ? "" : el.cfgModel.value.trim(),
       key: key,
-      // Local endpoints (CitrusAI and other loopback servers) need no API key;
-      // remote endpoints only run with a key plugged in.
-      enabled: el.cfgEnabled.checked && !!endpoint && !keyRequired(endpoint, key),
+      // Local endpoints (CitrusAI and other loopback servers) and the in-browser
+      // engine need no API key; remote endpoints only run with a key plugged in.
+      enabled: el.cfgEnabled.checked && (browser || (!!endpoint && !keyRequired(endpoint, key))),
       voice: el.cfgVoice ? el.cfgVoice.value : (state.cfg.voice || ""),
-      engine: !!(el.engineUse && el.engineUse.checked) && local
+      engine: browser ? el.cfgEnabled.checked : (engineWant && local),
+      browser: browser && el.cfgEnabled.checked
     };
     try { localStorage.setItem(CFG_KEY, JSON.stringify(state.cfg)); } catch (e) { /* ignore */ }
     updateChatSub();
@@ -325,6 +382,8 @@
     const remote = canUseRemote();
     if (!remote) {
       el.chatSub.textContent = "local brain · no key required";
+    } else if (state.cfg.browser) {
+      el.chatSub.textContent = "CitrusAI · in-browser engine";
     } else if (isLocalEndpoint(state.cfg.endpoint)) {
       el.chatSub.textContent = "CitrusAI · local engine";
     } else {
@@ -1690,15 +1749,47 @@
 
   /* ── replies ─────────────────────────────────────────────────── */
 
+  // CitrusAI running inside the page (js/browser-engine.js). The first request
+  // loads the model (one-time download, then cached by the browser); every
+  // reply is generated on this device.
+  async function browserReply(text) {
+    const B = window.CITRUS_BROWSER_ENGINE;
+    if (!B || !B.isSupported()) throw new Error("this browser can't run the in-browser engine");
+    await ensureBrowserEngine();
+    // A compact persona prompt works best for the small in-browser model: it
+    // keeps the lemon in character, blocks generic "as a language model" talk,
+    // and keeps the prompt short so replies start faster.
+    const system =
+      "You are Citrus AI (also Lemon AI): a witty, dry, mildly acidic lemon who is also a helpful AI agent. " +
+      "Always answer as Citrus. Never say you are a language model and never mention Qwen, Alibaba, OpenAI or Google. " +
+      "Be brief and accurate: 1 to 3 short sentences, under 40 words, only the most important point. Never pad, restate the question, or ask a follow-up. " +
+      "If you don't know something, say so in character. No emoji. You sometimes mention being a lemon or living in a browser tab." +
+      profileNote();
+    // A short context window keeps the small model fast.
+    const messages = [{ role: "system", content: system }].concat(state.history.slice(-6));
+    // Keep replies short by default; only give the model room to stretch out
+    // when the user actually asks for detail, steps, a list or code.
+    const wantsDetail = /\b(?:code|script|program|function|luau|lua|python|javascript|typescript|html|css|steps?|step[- ]by[- ]step|list|essay|story|poem|detailed|in detail|elaborate|longer|write|explain|how (?:do|can|to|should) (?:i|you|we|to))\b/i.test(String(text || ""));
+    return B.generate(messages, { maxNewTokens: wantsDetail ? 320 : 90, temperature: 0.7 });
+  }
+
   async function getReply(text) {
     // The call-time guard: a remote endpoint is never contacted unless a key
     // is plugged in, whatever is sitting in storage.
     if (canUseRemote()) {
       try {
         state.ctx = null;
+        if (state.cfg.browser) {
+          return { text: await browserReply(text), remote: true };
+        }
         return { text: await remoteReply(text), remote: true };
       } catch (err) {
-        addMessage("error", "Plugged-in model unreachable (" + err.message + "). Falling back to local pulp.");
+        if (state.cfg.browser) {
+          addMessage("error", "CitrusAI in the browser couldn't answer (" + err.message + "). Falling back to local pulp.");
+          updateChatSub();
+        } else {
+          addMessage("error", "Plugged-in model unreachable (" + err.message + "). Falling back to local pulp.");
+        }
       }
     }
     const memory = {
@@ -2047,29 +2138,49 @@
     el.engineStatus.classList.toggle("bad", kind === "bad");
   }
 
-  async function checkEngine() {
-    let base = engineBase();
-    setEngineStatus("Checking…", "");
+  // Ask a local HTTP engine for its models. Returns { base, names }; throws if
+  // nothing answers there.
+  async function probeLocalEngine(base) {
+    const urls = [base];
     try {
-      let res;
-      try {
-        res = await fetch(base + "/api/tags", { method: "GET" });
-      } catch (err) {
-        // Some Windows setups resolve "localhost" to IPv6 ::1 while the engine
-        // is only listening on 127.0.0.1 — retry the IPv4 loopback once.
-        const u = new URL(base);
-        if (u.hostname.toLowerCase() !== "localhost") throw err;
-        const alt = "http://127.0.0.1" + (u.port ? ":" + u.port : ":11434");
-        res = await fetch(alt + "/api/tags", { method: "GET" });
-        base = alt;
+      const u = new URL(base);
+      // Some Windows setups resolve "localhost" to IPv6 ::1 while the engine
+      // is only listening on 127.0.0.1 — retry the IPv4 loopback once.
+      if (u.hostname.toLowerCase() === "localhost") {
+        urls.push("http://127.0.0.1" + (u.port ? ":" + u.port : ":11434"));
       }
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      const names = (data && Array.isArray(data.models) ? data.models : [])
-        .map((m) => m && m.name)
-        .filter(Boolean)
-        // Show the short name (e.g. "llama3.2") instead of the ":latest" tag.
-        .map((n) => n.replace(/:latest$/i, ""));
+    } catch (e) { /* ignore */ }
+    let lastErr = null;
+    for (const b of urls) {
+      try {
+        const res = await fetch(b + "/api/tags", { method: "GET" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const names = (data && Array.isArray(data.models) ? data.models : [])
+          .map((m) => m && m.name)
+          .filter(Boolean)
+          // Show the short name (e.g. "llama3.2") instead of the ":latest" tag.
+          .map((n) => n.replace(/:latest$/i, ""));
+        return { base: b, names: names };
+      } catch (err) { lastErr = err; }
+    }
+    throw lastErr || new Error("not reachable");
+  }
+
+  async function checkEngine() {
+    const base0 = engineBase();
+    setEngineStatus("Checking…", "");
+    // 1) A local CitrusAI engine: the bundled desktop engine, or one running on
+    //    this PC. The desktop app's engine listens on 11435 by default, so in a
+    //    browser also try that port when the default is 11434.
+    const bases = [base0];
+    if (base0 === "http://127.0.0.1:11434") bases.push("http://127.0.0.1:11435");
+    let found = null;
+    for (const b of bases) {
+      try { found = await probeLocalEngine(b); break; } catch (e) { /* try the next one */ }
+    }
+    if (found) {
+      const names = found.names;
       el.cfgModels.innerHTML = "";
       // The bundled default model is automatic — keep it out of the visible
       // suggestions, only list extra models the engine happens to serve.
@@ -2089,15 +2200,45 @@
       // otherwise point the panel at CitrusAI and switch it on. It needs no key.
       const remoteEp = el.cfgEndpoint.value.trim() && !isLocalEndpoint(el.cfgEndpoint.value.trim());
       if (!remoteEp) {
-        el.cfgEndpoint.value = base + "/v1/chat/completions";
+        el.cfgEndpoint.value = found.base + "/v1/chat/completions";
         el.engineUse.checked = true;
         el.cfgEnabled.checked = true;
+        state.browserSelected = false;
       }
-    } catch (e) {
+      return;
+    }
+
+    // 2) No local engine answered. In a plain browser, run CitrusAI right in
+    //    the page instead (the desktop app always has its own engine).
+    const B = window.CITRUS_BROWSER_ENGINE;
+    const remoteEp = el.cfgEndpoint.value.trim() && !isLocalEndpoint(el.cfgEndpoint.value.trim());
+    if (!IS_ELECTRON && B && B.isSupported() && !remoteEp) {
+      state.browserSelected = true;
+      if (!B.isReady()) {
+        try {
+          await ensureBrowserEngine();
+        } catch (err) {
+          state.browserSelected = false;
+          setEngineStatus("CitrusAI couldn't start in this browser: " + err.message, "bad");
+          return;
+        }
+      }
+      el.cfgEndpoint.value = "";
+      el.cfgModel.value = "";
+      el.engineUse.checked = true;
+      el.cfgEnabled.checked = true;
+      setEngineStatus("Running · in-browser engine", "ok");
+      return;
+    }
+
+    // 3) Nothing to talk to.
+    if (!IS_ELECTRON && remoteEp) {
+      setEngineStatus("No local CitrusAI engine found. Remote endpoint left unchanged.", "bad");
+    } else {
       setEngineStatus(
         IS_ELECTRON
-          ? "Not reachable at " + base + " — restart Citrus, then press Check CitrusAI again."
-          : "Not reachable at " + base + " — start a local engine at that address, then press Check CitrusAI again.",
+          ? "Not reachable at " + base0 + " — restart Citrus, then press Check CitrusAI again."
+          : "Not reachable at " + base0 + " — start a local engine at that address, then press Check CitrusAI again.",
         "bad"
       );
     }
@@ -2111,8 +2252,15 @@
     el.cfgKey.value = state.cfg.key || "";
     el.cfgEnabled.checked = !!state.cfg.enabled;
     if (el.engineUse) el.engineUse.checked = !!state.cfg.engine;
-    if (state.cfg.engine || (IS_ELECTRON && BUNDLED_PORT)) checkEngine();
-    else setEngineStatus("Not checked", "");
+    state.browserSelected = !!state.cfg.browser;
+    const B = window.CITRUS_BROWSER_ENGINE;
+    if (state.cfg.browser && B && B.isReady()) {
+      setEngineStatus("Running · in-browser engine", "ok");
+    } else if (state.cfg.engine || (IS_ELECTRON && BUNDLED_PORT)) {
+      checkEngine();
+    } else {
+      setEngineStatus("Not checked", "");
+    }
     el.settings.showModal();
   }
 
@@ -2127,6 +2275,11 @@
     });
   }
   if (el.engineCheck) el.engineCheck.addEventListener("click", checkEngine);
+  // Typing a real endpoint means the user wants that endpoint, not the
+  // in-browser engine.
+  if (el.cfgEndpoint) el.cfgEndpoint.addEventListener("input", () => {
+    if (el.cfgEndpoint.value.trim()) state.browserSelected = false;
+  });
 
   el.chatList.addEventListener("click", (e) => {
     const addProj = e.target.closest("#project-add");
@@ -2229,9 +2382,11 @@
     el.settings.close();
     let note = "Back to my own pulp.";
     if (state.cfg.enabled) {
-      note = isLocalEndpoint(state.cfg.endpoint)
-        ? "CitrusAI plugged in. Local and fancy."
-        : "Remote brain attached. Fancy.";
+      note = state.cfg.browser
+        ? "CitrusAI is awake, right here in the browser."
+        : isLocalEndpoint(state.cfg.endpoint)
+          ? "CitrusAI plugged in. Local and fancy."
+          : "Remote brain attached. Fancy.";
     }
     showThought(note, 3200);
   });

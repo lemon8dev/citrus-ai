@@ -191,9 +191,10 @@ called **Plugins & models** and accepts any OpenAI-compatible
 | Endpoint | `http://127.0.0.1:11435/v1/chat/completions` (the bundled CitrusAI engine) or any provider URL |
 | Model | leave empty (**Auto**) for the local engine, or type a model your endpoint serves |
 | API key | your key — leave empty for CitrusAI and other local endpoints |
+| (browser) | press **Check CitrusAI** with Endpoint empty to run CitrusAI in the page — no key, no endpoint |
 
-**Only CitrusAI works without a key.** Local endpoints (the bundled engine, or the local
-brain in a plain browser) run keyless. Anything else — any non-local endpoint or remote
+**Only CitrusAI works without a key.** Local endpoints and the in-browser engine run
+keyless. Anything else — any non-local endpoint or remote
 model — is a plug-in and needs an API key in the **API key** field: ticking **Use the
 plugged-in model** for a remote endpoint without a key is refused, a saved remote config
 without a key is switched back off, and the page never contacts a non-local endpoint
@@ -205,8 +206,34 @@ Tick **Use the plugged-in model** and save. Citrus sends its persona prompt
 (`LEMON_BRAIN.SYSTEM_PROMPT`), a note of your name / likes / favourites, plus the last 12 turns to that endpoint and speaks the
 reply in character. If the request fails, it shows a small error bubble and falls back
 to the local brain instead of going silent. The top-bar subtitle shows which brain is
-active (`local brain · no key required`, `CitrusAI · local engine`, or
-`remote brain · …`).
+active (`local brain · no key required`, `CitrusAI · local engine`,
+`CitrusAI · in-browser engine`, or `remote brain · …`).
+
+### CitrusAI in the browser
+
+The website (and the plain-browser build) has no `local-engine.exe` to start, so
+**CitrusAI can run inside the page itself**. Open **Plugins & models** and press
+**Check CitrusAI**:
+
+1. Citrus first looks for a local engine at `http://127.0.0.1:11434` and then
+   `http://127.0.0.1:11435` (the desktop app's engine). If one answers, it is used as
+   usual (`CitrusAI · local engine`).
+2. If none answers, Citrus loads its in-browser engine (`js/browser-engine.js`):
+   Qwen3-0.6B as 8-bit ONNX, run by transformers.js on WebAssembly (no WebGPU or
+   server needed). The status line shows `Loading CitrusAI… N%` while the model files
+   download once from Hugging Face (about 590 MB, then cached by the browser — later
+   loads take a few seconds), then `Running · in-browser engine`. Press **Save**.
+3. The Endpoint stays empty, Model stays **Auto** and no API key is needed. The
+   top-bar subtitle shows `CitrusAI · in-browser engine`, and replies are generated on
+   this device using a compact persona prompt and the last few turns. Nothing is sent
+   anywhere except the one-time model download.
+
+The in-browser model is deliberately small, so it is best at short chat and simple
+questions; after a page reload the model is loaded again on the next message (cached
+files, no re-download). For built-in Roblox scripts, exact maths/conversions or quick
+offline facts, switch **Use the plugged-in model** off (or untick **Use CitrusAI**) to
+use the local brain. The in-browser engine needs network access to
+`cdn.jsdelivr.net` (transformers.js) and `huggingface.co` (model files).
 
 ### CitrusAI — the bundled local engine
 
@@ -230,9 +257,10 @@ with no separate install, account or key:
   engine's cross-origin policy is opened for the app's local page. It is never exposed
   beyond `127.0.0.1`.
 
-The browser build (`python -m http.server`) has no bundled engine. It still works with
-any OpenAI-compatible server you run yourself: point the endpoint at it (the default
-local address is `http://127.0.0.1:11434`) and press **Check CitrusAI**.
+The browser build (`python -m http.server` or GitHub Pages) has no bundled engine.
+**Check CitrusAI** uses a local OpenAI-compatible server if you run one yourself (the
+default local address is `http://127.0.0.1:11434`), and otherwise falls back to the
+in-browser CitrusAI engine described above.
 
 Notes:
 
@@ -250,6 +278,7 @@ index.html       markup: flat sidebar, top bar, lemon SVG, effort slider, chat, 
 css/style.css    all styling, custom icon sizing, face moods, animations, responsive layout
 js/icons.js      hand-drawn inline SVG icon set (CITRUS_ICONS)
 js/brain.js      the local agent: intents, lines, mood scoring, persona prompt
+js/browser-engine.js  CitrusAI in the browser: transformers.js + Qwen3-0.6B on WebAssembly
 js/app.js        UI wiring: chats, sidebar menus, library, typewriter, effort meter, voice, squirt, remote LLM / CitrusAI engine
 electron/main.js Electron main process: desktop window, bundled CitrusAI engine lifecycle
 assets/lemon.ico lemon app icon (window, executable and engine branding)
